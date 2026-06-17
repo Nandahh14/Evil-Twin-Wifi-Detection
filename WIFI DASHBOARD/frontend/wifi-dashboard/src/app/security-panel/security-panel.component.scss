@@ -1,0 +1,766 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+$cyan: #00d4ff;
+$green: #00e5a0;
+$orange: #ffb347;
+$red: #ff4b6e;
+$bg: #080c14;
+$surface: #0d1421;
+$border: rgba(255, 255, 255, 0.08);
+
+// ─── Overlay ─────────────────────────────────────────────────
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0);
+    z-index: 900;
+    pointer-events: none;
+    transition: background 0.35s ease;
+
+    &.visible {
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(3px);
+        pointer-events: all;
+    }
+}
+
+// ─── Panel ───────────────────────────────────────────────────
+.panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 480px;
+    max-width: 100vw;
+    height: 100vh;
+    background: $surface;
+    border-left: 1px solid $border;
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
+    z-index: 950;
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    overflow-y: auto;
+    font-family: 'Space Grotesk', sans-serif;
+
+    &.visible {
+        transform: translateX(0);
+    }
+
+    // Custom scrollbar
+    &::-webkit-scrollbar {
+        width: 4px;
+    }
+
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 2px;
+    }
+}
+
+// ─── Panel Header ─────────────────────────────────────────────
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 22px;
+    border-bottom: 1px solid $border;
+    position: sticky;
+    top: 0;
+    background: $surface;
+    z-index: 10;
+    backdrop-filter: blur(12px);
+}
+
+.panel-title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.shield-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid;
+    transition: all 0.4s;
+
+    &.safe {
+        background: rgba(0, 229, 160, 0.1);
+        border-color: rgba(0, 229, 160, 0.3);
+        color: $green;
+        box-shadow: 0 0 20px rgba(0, 229, 160, 0.15);
+    }
+
+    &.caution {
+        background: rgba(255, 179, 71, 0.1);
+        border-color: rgba(255, 179, 71, 0.3);
+        color: $orange;
+        box-shadow: 0 0 20px rgba(255, 179, 71, 0.15);
+    }
+
+    &.rogue {
+        background: rgba(255, 75, 110, 0.12);
+        border-color: rgba(255, 75, 110, 0.35);
+        color: $red;
+        box-shadow: 0 0 20px rgba(255, 75, 110, 0.2);
+        animation: threat-pulse 2s ease-in-out infinite;
+    }
+}
+
+@keyframes threat-pulse {
+
+    0%,
+    100% {
+        box-shadow: 0 0 20px rgba(255, 75, 110, 0.2);
+    }
+
+    50% {
+        box-shadow: 0 0 35px rgba(255, 75, 110, 0.4);
+    }
+}
+
+.panel-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0;
+}
+
+.panel-ssid {
+    font-size: 12px;
+    color: $cyan;
+    margin: 2px 0 0;
+    font-family: 'JetBrains Mono', monospace;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 220px;
+}
+
+.header-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-reanalyze,
+.btn-close {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid $border;
+    color: rgba(255, 255, 255, 0.4);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.8);
+    }
+
+    &:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+    }
+}
+
+.spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+// ─── Analyzing State ──────────────────────────────────────────
+.analyzing-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+    gap: 20px;
+}
+
+.radar-anim {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.radar-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1.5px solid $cyan;
+    animation: radar-expand 2s ease-out infinite;
+
+    &.r1 {
+        width: 20px;
+        height: 20px;
+        animation-delay: 0s;
+    }
+
+    &.r2 {
+        width: 20px;
+        height: 20px;
+        animation-delay: 0.5s;
+    }
+
+    &.r3 {
+        width: 20px;
+        height: 20px;
+        animation-delay: 1s;
+    }
+}
+
+@keyframes radar-expand {
+    0% {
+        width: 20px;
+        height: 20px;
+        opacity: 0.8;
+    }
+
+    100% {
+        width: 80px;
+        height: 80px;
+        opacity: 0;
+    }
+}
+
+.radar-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: $cyan;
+    box-shadow: 0 0 12px $cyan;
+    z-index: 1;
+}
+
+.analyzing-label {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.6);
+    font-weight: 500;
+}
+
+.analyzing-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+
+    span {
+        font-size: 11px;
+        color: rgba(0, 212, 255, 0.5);
+        background: rgba(0, 212, 255, 0.06);
+        border: 1px solid rgba(0, 212, 255, 0.15);
+        border-radius: 20px;
+        padding: 3px 10px;
+        font-family: 'JetBrains Mono', monospace;
+        animation: step-blink 2s ease-in-out infinite;
+    }
+
+    @for $i from 1 through 6 {
+        span:nth-child(#{$i}) {
+            animation-delay: #{$i * 0.3}s;
+        }
+    }
+}
+
+@keyframes step-blink {
+
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+
+    50% {
+        opacity: 1;
+        color: $cyan;
+        border-color: rgba(0, 212, 255, 0.4);
+    }
+}
+
+// ─── Error State ──────────────────────────────────────────────
+.error-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 40px 24px;
+    color: rgba(255, 255, 255, 0.35);
+
+    p {
+        font-size: 13px;
+        text-align: center;
+    }
+}
+
+.btn-retry {
+    background: rgba(0, 212, 255, 0.1);
+    border: 1px solid rgba(0, 212, 255, 0.25);
+    color: $cyan;
+    border-radius: 10px;
+    padding: 10px 24px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+
+    &:hover {
+        background: rgba(0, 212, 255, 0.2);
+    }
+}
+
+// ─── Results ─────────────────────────────────────────────────
+.results {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+// ─── Verdict Banner ───────────────────────────────────────────
+.verdict-banner {
+    border-radius: 16px;
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid;
+
+    &.safe {
+        background: rgba(0, 229, 160, 0.08);
+        border-color: rgba(0, 229, 160, 0.25);
+    }
+
+    &.caution {
+        background: rgba(255, 179, 71, 0.08);
+        border-color: rgba(255, 179, 71, 0.25);
+    }
+
+    &.rogue {
+        background: rgba(255, 75, 110, 0.1);
+        border-color: rgba(255, 75, 110, 0.3);
+        animation: rogue-border 2.5s ease-in-out infinite;
+    }
+}
+
+@keyframes rogue-border {
+
+    0%,
+    100% {
+        border-color: rgba(255, 75, 110, 0.3);
+    }
+
+    50% {
+        border-color: rgba(255, 75, 110, 0.6);
+    }
+}
+
+.verdict-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.verdict-icon {
+    font-size: 22px;
+}
+
+.verdict-text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.threat-level-text {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    margin-top: 2px;
+
+    strong {
+        color: rgba(255, 255, 255, 0.8);
+    }
+}
+
+.verdict-score {
+    font-family: 'JetBrains Mono', monospace;
+
+    .score-num {
+        font-size: 32px;
+        font-weight: 700;
+        color: #fff;
+        line-height: 1;
+    }
+
+    .score-denom {
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.35);
+    }
+}
+
+// ─── Gauge ────────────────────────────────────────────────────
+.gauge-section {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid $border;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.gauge-label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.gauge-label {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: rgba(255, 255, 255, 0.4);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.formula {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: rgba(0, 212, 255, 0.6);
+    font-weight: 400;
+}
+
+.gauge-value {
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+
+    &.safe {
+        color: $green;
+    }
+
+    &.warning {
+        color: $orange;
+    }
+
+    &.danger {
+        color: $red;
+    }
+}
+
+.gauge-track {
+    height: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+    position: relative;
+    overflow: visible;
+    margin-bottom: 10px;
+}
+
+.gauge-fill {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &.safe {
+        background: linear-gradient(90deg, darken(#00e5a0, 10%), $green);
+    }
+
+    &.warning {
+        background: linear-gradient(90deg, darken(#ffb347, 10%), $orange);
+    }
+
+    &.danger {
+        background: linear-gradient(90deg, darken(#ff4b6e, 10%), $red);
+        box-shadow: 0 0 12px rgba(255, 75, 110, 0.4);
+    }
+}
+
+.gauge-threshold {
+    position: absolute;
+    top: -4px;
+    width: 2px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.5);
+    border-radius: 1px;
+    transform: translateX(-50%);
+}
+
+.threshold-label {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(255, 255, 255, 0.5);
+    white-space: nowrap;
+}
+
+.gauge-legend {
+    display: flex;
+    gap: 14px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.3);
+
+    .leg {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+
+    .safe {
+        color: $green;
+    }
+
+    .warning {
+        color: $orange;
+    }
+
+    .danger {
+        color: $red;
+    }
+
+    .threshold-leg {
+        color: rgba(255, 255, 255, 0.5);
+    }
+}
+
+// ─── Feature Breakdown ────────────────────────────────────────
+.features-section {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.3);
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.feature-row {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid $border;
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    transition: background 0.2s;
+
+    &:hover {
+        background: rgba(255, 255, 255, 0.04);
+    }
+}
+
+.feature-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.feature-icon {
+    font-size: 15px;
+    flex-shrink: 0;
+}
+
+.feature-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.8);
+    flex: 1;
+}
+
+.feature-weight {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 2px 7px;
+    border-radius: 6px;
+}
+
+.feature-score-badge {
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 10px;
+    border-radius: 8px;
+    min-width: 44px;
+    text-align: center;
+
+    &.safe {
+        color: $green;
+        background: rgba(0, 229, 160, 0.1);
+    }
+
+    &.warning {
+        color: $orange;
+        background: rgba(255, 179, 71, 0.1);
+    }
+
+    &.danger {
+        color: $red;
+        background: rgba(255, 75, 110, 0.12);
+    }
+}
+
+.feature-bar-track {
+    height: 5px;
+    background: rgba(255, 255, 255, 0.06);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.feature-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &.safe {
+        background: $green;
+    }
+
+    &.warning {
+        background: $orange;
+    }
+
+    &.danger {
+        background: $red;
+        box-shadow: 0 0 8px rgba(255, 75, 110, 0.5);
+    }
+}
+
+.feature-detail {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.35);
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.5;
+}
+
+.sub-details {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.sub-item {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.3);
+    font-family: 'JetBrains Mono', monospace;
+    padding-left: 12px;
+    border-left: 2px solid rgba(255, 255, 255, 0.08);
+
+    .anomaly {
+        color: $red;
+    }
+}
+
+.os-chip {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(0, 212, 255, 0.7);
+    background: rgba(0, 212, 255, 0.06);
+    border: 1px solid rgba(0, 212, 255, 0.15);
+    border-radius: 8px;
+    padding: 4px 10px;
+}
+
+// ─── Weight Distribution ──────────────────────────────────────
+.weights-section {
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid $border;
+    border-radius: 14px;
+    padding: 18px;
+}
+
+.weight-chips {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: flex-end;
+    height: 80px;
+}
+
+.weight-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    position: relative;
+
+    .wc-icon {
+        font-size: 14px;
+    }
+
+    .wc-name {
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        color: rgba(255, 255, 255, 0.3);
+        text-transform: uppercase;
+    }
+
+    .wc-val {
+        font-size: 11px;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        color: $cyan;
+    }
+
+    .wc-bar {
+        width: 100%;
+        max-height: 40px;
+        background: linear-gradient(180deg, rgba(0, 212, 255, 0.6), rgba(0, 212, 255, 0.2));
+        border-radius: 4px 4px 0 0;
+        margin-top: auto;
+        min-height: 3px;
+    }
+}
+
+// ─── Footer ──────────────────────────────────────────────────
+.panel-footer {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 0 4px;
+    border-top: 1px solid $border;
+
+    .footer-meta {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.2);
+        font-family: 'JetBrains Mono', monospace;
+    }
+}

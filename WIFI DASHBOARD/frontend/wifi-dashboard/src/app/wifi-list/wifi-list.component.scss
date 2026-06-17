@@ -1,0 +1,826 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:host {
+    display: block;
+    min-height: 100vh;
+    background: #080c14;
+    background-image:
+        radial-gradient(ellipse at 20% 10%, rgba(0, 200, 255, 0.06) 0%, transparent 50%),
+        radial-gradient(ellipse at 80% 80%, rgba(80, 0, 200, 0.05) 0%, transparent 50%);
+    font-family: 'Space Grotesk', sans-serif;
+    color: #e0e8f0;
+}
+
+// ─── Color tokens ───────────────────────────────────────────
+$cyan: #00d4ff;
+$cyan-dim: rgba(0, 212, 255, 0.12);
+$cyan-border: rgba(0, 212, 255, 0.25);
+$green: #00e5a0;
+$orange: #ffb347;
+$red: #ff5f6d;
+$card-bg: rgba(255, 255, 255, 0.035);
+$card-border: rgba(255, 255, 255, 0.08);
+$surface: rgba(255, 255, 255, 0.06);
+
+// ─── Dashboard wrapper ───────────────────────────────────────
+.dashboard {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 32px 24px 80px;
+    position: relative;
+}
+
+// ─── Toast ──────────────────────────────────────────────────
+.toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(0, 212, 255, 0.15);
+    border: 1px solid $cyan-border;
+    backdrop-filter: blur(16px);
+    color: $cyan;
+    padding: 12px 24px;
+    border-radius: 40px;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.35s ease;
+    opacity: 0;
+    z-index: 9999;
+    white-space: nowrap;
+
+    &.visible {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+    }
+}
+
+.toast-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: $cyan;
+    box-shadow: 0 0 8px $cyan;
+}
+
+// ─── Header ─────────────────────────────────────────────────
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.logo {
+    width: 52px;
+    height: 52px;
+    background: $cyan-dim;
+    border: 1px solid $cyan-border;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: $cyan;
+    flex-shrink: 0;
+}
+
+h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #fff;
+    margin: 0;
+    letter-spacing: -0.3px;
+}
+
+.subtitle {
+    font-size: 12px;
+    color: rgba(255, 255, 255, 0.35);
+    margin: 2px 0 0;
+    font-weight: 400;
+    letter-spacing: 0.5px;
+}
+
+.header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+// ─── Connected / Offline Badge ───────────────────────────────
+.connected-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 229, 160, 0.1);
+    border: 1px solid rgba(0, 229, 160, 0.25);
+    border-radius: 40px;
+    padding: 8px 16px;
+    font-size: 13px;
+    position: relative;
+}
+
+.pulse-ring {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: $green;
+    position: relative;
+    flex-shrink: 0;
+
+    &::after {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border-radius: 50%;
+        border: 1.5px solid $green;
+        animation: pulse 2s ease-out infinite;
+    }
+}
+
+@keyframes pulse {
+    0% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+
+    100% {
+        transform: scale(2.2);
+        opacity: 0;
+    }
+}
+
+.connected-label {
+    color: $green;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+.connected-ssid {
+    color: #fff;
+    font-weight: 500;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+}
+
+.connected-signal {
+    color: rgba(255, 255, 255, 0.45);
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.btn-disconnect {
+    background: rgba(255, 95, 109, 0.15);
+    border: 1px solid rgba(255, 95, 109, 0.3);
+    color: $red;
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Space Grotesk', sans-serif;
+
+    &:hover {
+        background: rgba(255, 95, 109, 0.25);
+        border-color: $red;
+    }
+}
+
+.offline-badge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 13px;
+    padding: 8px 16px;
+    border: 1px solid $card-border;
+    border-radius: 40px;
+}
+
+.offline-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.25);
+    display: inline-block;
+}
+
+.btn-refresh {
+    width: 40px;
+    height: 40px;
+    background: $surface;
+    border: 1px solid $card-border;
+    border-radius: 12px;
+    color: rgba(255, 255, 255, 0.5);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+
+    &:hover {
+        border-color: $cyan-border;
+        color: $cyan;
+        background: $cyan-dim;
+    }
+
+    &.spinning svg {
+        animation: spin 1s linear infinite;
+    }
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+// ─── Stats Bar ──────────────────────────────────────────────
+.stats-bar {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: $card-bg;
+    border: 1px solid $card-border;
+    border-radius: 14px;
+    padding: 14px 24px;
+    margin-bottom: 24px;
+    backdrop-filter: blur(12px);
+}
+
+.stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 20px;
+
+    &:first-child {
+        padding-left: 0;
+    }
+
+    &:last-child {
+        padding-right: 0;
+    }
+}
+
+.stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: rgba(255, 255, 255, 0.3);
+    font-weight: 500;
+}
+
+.stat-value {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+
+    &.strength-excellent {
+        color: $green;
+    }
+
+    &.strength-good {
+        color: $cyan;
+    }
+
+    &.strength-fair {
+        color: $orange;
+    }
+
+    &.strength-weak {
+        color: $red;
+    }
+}
+
+.stat-divider {
+    width: 1px;
+    height: 32px;
+    background: $card-border;
+}
+
+// ─── Section Header ──────────────────────────────────────────
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.45);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.count-badge {
+    background: $cyan-dim;
+    border: 1px solid $cyan-border;
+    color: $cyan;
+    border-radius: 20px;
+    padding: 1px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.loading-text {
+    font-size: 12px;
+    color: $cyan;
+    animation: blink 1.2s ease-in-out infinite;
+}
+
+@keyframes blink {
+
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.3;
+    }
+}
+
+// ─── Network List ────────────────────────────────────────────
+.network-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+// ─── Network Card ────────────────────────────────────────────
+.network-card {
+    background: $card-bg;
+    border: 1px solid $card-border;
+    border-radius: 16px;
+    padding: 16px 20px 14px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: auto auto;
+    gap: 0 16px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(8px);
+
+    &:hover:not(.connected) {
+        border-color: rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.055);
+        transform: translateY(-1px);
+    }
+
+    &.connected {
+        border-color: rgba(0, 229, 160, 0.3);
+        background: rgba(0, 229, 160, 0.06);
+        cursor: default;
+    }
+
+    &.connecting {
+        border-color: $cyan-border;
+        animation: connecting-pulse 1.5s ease-in-out infinite;
+    }
+
+    // Signal bar fill spans full bottom
+    .signal-bar-fill {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 2px;
+        margin-top: 12px;
+        overflow: hidden;
+    }
+}
+
+@keyframes connecting-pulse {
+
+    0%,
+    100% {
+        border-color: $cyan-border;
+    }
+
+    50% {
+        border-color: rgba(0, 212, 255, 0.6);
+    }
+}
+
+.signal-bar-inner {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.8s ease;
+
+    &.excellent {
+        background: linear-gradient(90deg, $green, lighten(#00e5a0, 10%));
+    }
+
+    &.good {
+        background: linear-gradient(90deg, $cyan, lighten(#00d4ff, 10%));
+    }
+
+    &.fair {
+        background: linear-gradient(90deg, $orange, lighten(#ffb347, 10%));
+    }
+
+    &.weak {
+        background: linear-gradient(90deg, $red, lighten(#ff5f6d, 10%));
+    }
+}
+
+// Skeleton
+.network-card.skeleton {
+    pointer-events: none;
+    cursor: default;
+    height: 82px;
+    background: linear-gradient(90deg,
+            rgba(255, 255, 255, 0.03) 25%,
+            rgba(255, 255, 255, 0.07) 50%,
+            rgba(255, 255, 255, 0.03) 75%);
+    background-size: 400% 100%;
+    animation: shimmer 1.8s ease infinite;
+    border-color: rgba(255, 255, 255, 0.05);
+
+    .signal-bars,
+    .network-info,
+    .network-right,
+    .signal-bar-fill {
+        display: none;
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: 100% 0;
+    }
+
+    100% {
+        background-position: -100% 0;
+    }
+}
+
+// ─── Signal Bars ─────────────────────────────────────────────
+.signal-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    grid-column: 1;
+    grid-row: 1;
+    align-self: center;
+    padding: 2px 0;
+
+    .bar {
+        width: 5px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, 0.1);
+        transition: background 0.3s;
+
+        &:nth-child(1) {
+            height: 8px;
+        }
+
+        &:nth-child(2) {
+            height: 13px;
+        }
+
+        &:nth-child(3) {
+            height: 18px;
+        }
+
+        &:nth-child(4) {
+            height: 24px;
+        }
+    }
+
+    &.excellent .bar.active {
+        background: $green;
+        box-shadow: 0 0 6px rgba(0, 229, 160, 0.5);
+    }
+
+    &.good .bar.active {
+        background: $cyan;
+        box-shadow: 0 0 6px rgba(0, 212, 255, 0.4);
+    }
+
+    &.fair .bar.active {
+        background: $orange;
+        box-shadow: 0 0 6px rgba(255, 179, 71, 0.4);
+    }
+
+    &.weak .bar.active {
+        background: $red;
+        box-shadow: 0 0 6px rgba(255, 95, 109, 0.4);
+    }
+}
+
+// ─── Network Info ────────────────────────────────────────────
+.network-info {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    min-width: 0;
+}
+
+.network-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.connected-tag {
+    font-size: 11px;
+    color: $green;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+}
+
+.connecting-tag {
+    font-size: 11px;
+    color: $cyan;
+    font-weight: 500;
+    animation: blink 1s ease-in-out infinite;
+}
+
+.network-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.auth-tag {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.3);
+    background: rgba(255, 255, 255, 0.06);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.strength-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+
+    &.excellent {
+        color: $green;
+        background: rgba(0, 229, 160, 0.1);
+    }
+
+    &.good {
+        color: $cyan;
+        background: rgba(0, 212, 255, 0.1);
+    }
+
+    &.fair {
+        color: $orange;
+        background: rgba(255, 179, 71, 0.1);
+    }
+
+    &.weak {
+        color: $red;
+        background: rgba(255, 95, 109, 0.1);
+    }
+}
+
+// ─── Network Right ───────────────────────────────────────────
+.network-right {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: center;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.signal-pct {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: rgba(255, 255, 255, 0.6);
+    line-height: 1;
+
+    small {
+        font-size: 12px;
+        opacity: 0.6;
+    }
+}
+
+.network-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.btn-connect {
+    background: $cyan-dim;
+    border: 1px solid $cyan-border;
+    color: $cyan;
+    border-radius: 8px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Space Grotesk', sans-serif;
+
+    &:hover {
+        background: rgba(0, 212, 255, 0.2);
+        border-color: $cyan;
+        box-shadow: 0 0 16px rgba(0, 212, 255, 0.2);
+    }
+}
+
+.btn-forget {
+    width: 28px;
+    height: 28px;
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+
+    &:hover {
+        border-color: rgba(255, 95, 109, 0.4);
+        color: $red;
+        background: rgba(255, 95, 109, 0.1);
+    }
+}
+
+// ─── Saved network styles ────────────────────────────────────
+.network-card.saved {
+    border-color: rgba(0, 212, 255, 0.15);
+}
+
+.saved-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: rgba(0, 212, 255, 0.7);
+    background: rgba(0, 212, 255, 0.08);
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+// ─── Empty State ─────────────────────────────────────────────
+.empty-state {
+    text-align: center;
+    padding: 60px 24px;
+    color: rgba(255, 255, 255, 0.2);
+
+    svg {
+        margin-bottom: 16px;
+    }
+
+    p {
+        font-size: 15px;
+        margin: 0 0 20px;
+    }
+}
+
+.btn-refresh-empty {
+    background: $cyan-dim;
+    border: 1px solid $cyan-border;
+    color: $cyan;
+    border-radius: 10px;
+    padding: 10px 24px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+
+    &:hover {
+        background: rgba(0, 212, 255, 0.2);
+    }
+}
+
+// ─── Security scan button ─────────────────────────────────────
+.btn-scan {
+    background: rgba(0, 212, 255, 0.08);
+    border: 1px solid rgba(0, 212, 255, 0.2);
+    color: rgba(0, 212, 255, 0.7);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+
+    &:hover {
+        background: rgba(0, 212, 255, 0.18);
+        border-color: rgba(0, 212, 255, 0.45);
+        color: #00d4ff;
+        box-shadow: 0 0 14px rgba(0, 212, 255, 0.15);
+    }
+}
+
+// ─── Rogue network card ───────────────────────────────────────
+.network-card.risk-rogue {
+    border-color: rgba(255, 75, 110, 0.35) !important;
+    background: rgba(255, 75, 110, 0.05) !important;
+    animation: rogue-card-pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes rogue-card-pulse {
+
+    0%,
+    100% {
+        border-color: rgba(255, 75, 110, 0.35);
+    }
+
+    50% {
+        border-color: rgba(255, 75, 110, 0.6);
+    }
+}
+
+.rogue-tag {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ff4b6e;
+    background: rgba(255, 75, 110, 0.1);
+    border: 1px solid rgba(255, 75, 110, 0.25);
+    padding: 2px 9px;
+    border-radius: 6px;
+    letter-spacing: 0.2px;
+}
+
+// ─── Risk mini score badge ────────────────────────────────────
+.risk-mini {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-family: 'JetBrains Mono', monospace;
+
+    &.risk-mini-rogue {
+        color: #ff4b6e;
+        background: rgba(255, 75, 110, 0.1);
+    }
+
+    &.risk-mini-safe {
+        color: #00e5a0;
+        background: rgba(0, 229, 160, 0.08);
+    }
+}
+
+// ─── Analyze connected button ─────────────────────────────────
+.btn-analyze-connected {
+    background: rgba(0, 212, 255, 0.1);
+    border: 1px solid rgba(0, 212, 255, 0.25);
+    color: #00d4ff;
+    border-radius: 20px;
+    padding: 4px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Space Grotesk', sans-serif;
+    transition: all 0.2s;
+
+    &:hover {
+        background: rgba(0, 212, 255, 0.2);
+        box-shadow: 0 0 12px rgba(0, 212, 255, 0.2);
+    }
+}

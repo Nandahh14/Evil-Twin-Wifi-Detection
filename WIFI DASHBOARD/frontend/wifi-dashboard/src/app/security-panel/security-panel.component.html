@@ -1,0 +1,357 @@
+<div class="overlay" [class.visible]="animateIn" (click)="close()"></div>
+
+<aside class="panel" [class.visible]="animateIn">
+
+    <!-- ── Panel Header ──────────────────────────────────────────────────────── -->
+    <div class="panel-header">
+        <div class="panel-title-row">
+            <span class="shield-icon" [class]="verdictClass()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+            </span>
+            <div>
+                <h2 class="panel-title">Security Analysis</h2>
+                <p class="panel-ssid">{{ ssid }}</p>
+            </div>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn-reanalyze" (click)="runAnalysis()" [disabled]="isAnalyzing" title="Re-run analysis">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round" [class.spin]="isAnalyzing">
+                    <path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16" />
+                </svg>
+            </button>
+            <button class="btn-close" (click)="close()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                    stroke-linecap="round">
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ── Loading ───────────────────────────────────────────────────────────── -->
+    <div class="analyzing-state" *ngIf="isAnalyzing">
+        <div class="radar-anim">
+            <div class="radar-ring r1"></div>
+            <div class="radar-ring r2"></div>
+            <div class="radar-ring r3"></div>
+            <div class="radar-dot"></div>
+        </div>
+        <p class="analyzing-label">Running behavioral analysis…</p>
+        <div class="analyzing-steps">
+            <span>BSSID tracking</span>
+            <span>RSSI entropy</span>
+            <span>DHCP timing</span>
+            <span>DNS probing</span>
+            <span>TLS verification</span>
+            <span>OS fingerprinting</span>
+            <span>Baseline learning</span>
+            <span>Multi-AP correlation</span>
+        </div>
+    </div>
+
+    <!-- ── Error ─────────────────────────────────────────────────────────────── -->
+    <div class="error-state" *ngIf="error && !isAnalyzing">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <p>{{ error }}</p>
+        <button class="btn-retry" (click)="runAnalysis()">Retry</button>
+    </div>
+
+    <!-- ── Results ───────────────────────────────────────────────────────────── -->
+    <div class="results" *ngIf="analysis && !isAnalyzing">
+
+        <!-- Verdict Banner -->
+        <div class="verdict-banner" [ngClass]="verdictClass()">
+            <div class="verdict-left">
+                <span class="verdict-icon">
+                    <ng-container *ngIf="analysis.verdict === 'ROGUE'">⚠️</ng-container>
+                    <ng-container
+                        *ngIf="analysis.verdict === 'LEGITIMATE' && analysis.threat_level === 'CAUTION'">🟡</ng-container>
+                    <ng-container
+                        *ngIf="analysis.verdict === 'LEGITIMATE' && analysis.threat_level === 'LOW'">✅</ng-container>
+                </span>
+                <div>
+                    <div class="verdict-text">
+                        {{ analysis.verdict === 'ROGUE' ? 'Potential Evil Twin Detected' : 'Network Appears Legitimate'
+                        }}
+                    </div>
+                    <div class="threat-level-text">
+                        Threat Level: <strong>{{ analysis.threat_level }}</strong>
+                    </div>
+                </div>
+            </div>
+            <div class="verdict-score">
+                <span class="score-num">{{ getRiskPercent() }}</span>
+                <span class="score-denom">/100</span>
+            </div>
+        </div>
+
+        <!-- Risk Gauge -->
+        <div class="gauge-section">
+            <div class="gauge-label-row">
+                <span class="gauge-label">
+                    Composite Risk Score
+                    <span class="formula">R = Σ(wᵢ · fᵢ)</span>
+                </span>
+                <span class="gauge-value" [ngClass]="scoreClass(getRiskPercent())">
+                    {{ getRiskPercent() }}%
+                </span>
+            </div>
+
+            <div class="gauge-track">
+                <div class="gauge-fill" [style.width.%]="getRiskPercent()" [ngClass]="scoreClass(getRiskPercent())">
+                </div>
+                <div class="gauge-threshold" [style.left.%]="getThresholdPercent()"
+                    [title]="'Classification threshold τ=' + analysis.threshold">
+                    <span class="threshold-label">τ</span>
+                </div>
+            </div>
+
+            <div class="gauge-legend">
+                <span class="leg safe">■ Safe</span>
+                <span class="leg warning">■ Caution</span>
+                <span class="leg danger">■ Rogue</span>
+                <span class="leg threshold-leg">│ τ={{ analysis.threshold }}</span>
+            </div>
+        </div>
+
+        <!-- Feature Breakdown -->
+        <div class="features-section">
+            <h3 class="section-label">Behavioral Feature Analysis</h3>
+
+            <div class="feature-row" *ngFor="let key of featureKeys()">
+
+                <div class="feature-header">
+                    <span class="feature-icon">{{ featureMeta[key].icon }}</span>
+                    <span class="feature-name">{{ featureMeta[key].description }}</span>
+                    <span class="feature-weight">w={{ getWeightPercent(key) }}%</span>
+                    <span class="feature-score-badge" [ngClass]="scoreClass(getFeatureScore(key))">
+                        {{ getFeatureScore(key) }}%
+                    </span>
+                </div>
+
+                <div class="feature-bar-track">
+                    <div class="feature-bar-fill" [style.width.%]="getFeatureScore(key)"
+                        [ngClass]="scoreClass(getFeatureScore(key))">
+                    </div>
+                </div>
+
+                <div class="feature-detail">{{ getFeatureDetail(key) }}</div>
+
+                <!-- DNS sub-details -->
+                <div class="sub-details" *ngIf="key === 'dns' && getDnsDetails().length">
+                    <div class="sub-item" *ngFor="let d of getDnsDetails()">
+                        <span [class.anomaly]="d.includes('UNEXPECTED') || d.includes('failed')">{{ d }}</span>
+                    </div>
+                </div>
+
+                <!-- TLS sub-details -->
+                <div class="sub-details" *ngIf="key === 'tls' && getTlsDetails().length">
+                    <div class="sub-item" *ngFor="let d of getTlsDetails()">
+                        <span [class.anomaly]="d.includes('FAILED') || d.includes('SELF') || d.includes('EXPIRED')">
+                            {{ d }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- OS fingerprint -->
+                <ng-container *ngIf="key === 'os'">
+                    <div class="os-data" *ngIf="getOsData() as os">
+                        <span class="os-chip">
+                            TTL avg {{ os.avg_ttl }}
+                            · std {{ os.std_ttl }}
+                            · {{ os.inferred_os }}
+                        </span>
+                    </div>
+                </ng-container>
+
+                <!-- ── f7: Adaptive Baseline sub-section ──────────────────── -->
+                <ng-container *ngIf="key === 'baseline'">
+
+                    <!-- Training progress bar -->
+                    <div class="baseline-progress-row">
+                        <span class="baseline-progress-label">
+                            Baseline training:
+                            <strong [class]="'status-' + getBaselineStatus()">
+                                {{ getBaselineStatus() | titlecase }}
+                            </strong>
+                            ({{ analysis.baseline_summary.trained_metrics }}/{{
+                            analysis.baseline_summary.total_metrics }} metrics · {{
+                            getBaselineRssiSamples() }} RSSI samples)
+                        </span>
+                        <div class="baseline-progress-track">
+                            <div class="baseline-progress-fill" [style.width.%]="getBaselineTrainingProgress()"
+                                [class]="'status-' + getBaselineStatus()">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Per-metric deviation details -->
+                    <div class="baseline-metrics" *ngIf="getBaselineContributions().length">
+                        <div class="baseline-metric-row" *ngFor="let entry of getBaselineContributions()"
+                            [class]="'bm-' + baselineMetricClass(entry.detail)">
+
+                            <div class="bm-header">
+                                <span class="bm-label">{{ entry.detail.label }}</span>
+                                <span class="bm-status-chip" [class]="'chip-' + entry.detail.status">
+                                    {{ entry.detail.status }}
+                                </span>
+                                <span class="bm-score" *ngIf="entry.detail.score !== null">
+                                    δ={{ (entry.detail.score! * 100).toFixed(0) }}%
+                                </span>
+                            </div>
+
+                            <!-- Only render stats when the baseline is trained -->
+                            <div class="bm-stats" *ngIf="entry.detail.baseline.trained">
+                                <span class="bm-stat">
+                                    μ={{ entry.detail.baseline.mean }}
+                                </span>
+                                <span class="bm-stat">
+                                    σ={{ entry.detail.baseline.std }}
+                                </span>
+                                <span class="bm-stat" *ngIf="entry.detail.value !== null">
+                                    now={{ entry.detail.value }}
+                                </span>
+                                <span class="bm-stat" *ngIf="entry.detail.zscore !== null">
+                                    |z|={{ entry.detail.zscore }}
+                                </span>
+                            </div>
+
+                            <!-- Learning progress for untrained metrics -->
+                            <div class="bm-learning" *ngIf="!entry.detail.baseline.trained">
+                                <div class="bm-learning-bar-track">
+                                    <div class="bm-learning-bar-fill"
+                                        [style.width.%]="(entry.detail.baseline.samples / 8) * 100">
+                                    </div>
+                                </div>
+                                <span class="bm-learning-label">
+                                    {{ entry.detail.baseline.samples }}/8 samples
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reset baseline action -->
+                    <div class="baseline-actions">
+                        <button class="btn-reset-baseline" (click)="resetBaseline()"
+                            title="Clear learned baseline and start fresh">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.5" stroke-linecap="round">
+                                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                                <path d="M3 3v5h5" />
+                            </svg>
+                            Reset Baseline
+                        </button>
+                    </div>
+
+                </ng-container>
+
+                <!-- ── f8: Multi-AP Correlation sub-section ───────────────── -->
+                <ng-container *ngIf="key === 'multi_ap'">
+
+                    <!-- Status pill -->
+                    <div class="multi-ap-status-row">
+                        <span class="multi-ap-status-label">{{ getMultiAPStatusLabel() }}</span>
+                        <span class="multi-ap-flag-count" *ngIf="hasMultiAPData() && getFlaggedDivergenceCount() > 0"
+                            [class.flag-danger]="getFlaggedDivergenceCount() > 0">
+                            {{ getFlaggedDivergenceCount() }} flag(s)
+                        </span>
+                    </div>
+
+                    <!-- Divergence dimensions — only when ≥2 APs -->
+                    <div class="divergence-section" *ngIf="hasMultiAPData()">
+
+                        <div class="divergence-row" *ngFor="let entry of getDivergenceDimensions()"
+                            [class.flagged]="entry.dim.flagged">
+
+                            <div class="div-header">
+                                <span class="div-label">{{ entry.dim.label }}</span>
+                                <span class="div-flag" *ngIf="entry.dim.flagged">⚠</span>
+                                <span class="div-score" [ngClass]="scoreClass(entry.dim.score * 100)">
+                                    {{ (entry.dim.score * 100).toFixed(0) }}%
+                                </span>
+                            </div>
+
+                            <div class="div-bar-track">
+                                <div class="div-bar-fill" [style.width.%]="entry.dim.score * 100"
+                                    [ngClass]="scoreClass(entry.dim.score * 100)">
+                                </div>
+                            </div>
+
+                            <!-- Show the raw values across APs -->
+                            <div class="div-values">
+                                <span class="div-value-chip" *ngFor="let v of entry.dim.values">{{ v }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Per-AP snapshot table — compact, only when ≥2 APs -->
+                    <div class="ap-snapshot-table" *ngIf="hasMultiAPData() && getAPSnapshots().length > 1">
+                        <div class="ap-snapshot-header">
+                            <span>BSSID</span>
+                            <span>RSSI</span>
+                            <span>RTT</span>
+                            <span>TTL</span>
+                            <span>OS</span>
+                        </div>
+                        <div class="ap-snapshot-row" *ngFor="let ap of getAPSnapshots()">
+                            <span class="ap-bssid" [title]="ap.bssid">{{ ap.bssid }}</span>
+                            <span>{{ ap.mean_rssi !== null ? ap.mean_rssi + '%' : '—' }}</span>
+                            <span>{{ ap.mean_dhcp_rtt !== null ? ap.mean_dhcp_rtt + 'ms' : '—' }}</span>
+                            <span>{{ ap.mean_os_ttl !== null ? ap.mean_os_ttl : '—' }}</span>
+                            <span class="ap-os" [title]="ap.inferred_os ?? ''">
+                                {{ ap.inferred_os ?? '—' }}
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Single-AP informational note -->
+                    <div class="single-ap-note" *ngIf="!hasMultiAPData()">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                        Correlation activates when multiple APs broadcast the same SSID.
+                        Score will update automatically as additional APs are detected.
+                    </div>
+
+                </ng-container>
+
+            </div>
+        </div>
+
+        <!-- Weight Distribution -->
+        <div class="weights-section">
+            <h3 class="section-label">
+                Weight Distribution
+                <span class="formula">Σwᵢ = 1</span>
+            </h3>
+            <div class="weight-chips">
+                <div class="weight-chip" *ngFor="let key of featureKeys()">
+                    <span class="wc-icon">{{ featureMeta[key].icon }}</span>
+                    <span class="wc-name">{{ key.toUpperCase() }}</span>
+                    <span class="wc-val">{{ getWeightPercent(key) }}%</span>
+                    <div class="wc-bar" [style.height.%]="getWeightPercent(key) * 2"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="panel-footer">
+            <span class="footer-meta">Analysis completed in {{ analysis.analysis_time }}s</span>
+            <span class="footer-meta">{{ analysis.timestamp | date:'HH:mm:ss' }}</span>
+        </div>
+
+    </div>
+</aside>
