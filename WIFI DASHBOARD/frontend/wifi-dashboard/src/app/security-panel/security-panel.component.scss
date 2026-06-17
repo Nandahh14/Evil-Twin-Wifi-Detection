@@ -482,7 +482,6 @@ $border: rgba(255, 255, 255, 0.08);
 .gauge-fill {
     height: 100%;
     border-radius: 6px;
-    max-width: 100%;
     transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
 
     &.safe {
@@ -639,12 +638,14 @@ $border: rgba(255, 255, 255, 0.08);
     background: rgba(255, 255, 255, 0.06);
     border-radius: 3px;
     overflow: hidden;
+    position: relative;
     margin-bottom: 8px;
 }
 
 .feature-bar-fill {
     height: 100%;
     border-radius: 3px;
+    max-width: 100%;
     transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 
     &.safe {
