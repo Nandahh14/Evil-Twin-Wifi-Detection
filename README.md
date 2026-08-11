@@ -57,16 +57,6 @@ Each feature produces an individual anomaly value, and these values contribute t
 
 This approach allows multiple network behaviours to be considered together rather than making a decision based on a single indicator.
 
-## Repository Structure
-
-```text
-Evil-Twin-Wifi-Detection/
-│
-└── WIFI DASHBOARD/
-    ├── backend/     # Flask backend and behavioural analysis
-    └── frontend/    # Angular dashboard
-```
-
 ## Technologies Used
 
 * Python
