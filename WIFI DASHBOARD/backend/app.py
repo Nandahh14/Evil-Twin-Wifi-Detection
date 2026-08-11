@@ -571,7 +571,7 @@ def compute_f1_bssid_instability(ssid):
 
     changes = sum(1 for i in range(1, len(history)) if history[i] != history[i - 1])
     change_rate = changes / (len(history) - 1)
-    score = clamp01(change_rate * 2)
+    score = clamp01(change_rate)
     detail = f"{changes} BSSID change(s) in {len(history)} observations"
     return score, detail, len(history)
 
